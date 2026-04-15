@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Lie Detector Simulator</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ── ANALYZING OVERLAY ── -->
+<div class="analyzing-overlay" id="analyzing-overlay">
+  <div class="analyzing-ring"></div>
+  <div class="analyzing-text">ANALYZING RESPONSE</div>
+  <div class="analyzing-sub" id="analyze-sub">PROCESSING BEHAVIORAL PATTERNS...</div>
+  <div class="analyzing-progress"><div class="analyzing-progress-fill" id="analyze-bar"></div></div>
+</div>
+
+<!-- ── DECEPTION DETECTED LOCKSCREEN ── -->
+<div class="deception-lockscreen" id="deception-lockscreen">
+  <div class="deception-inner">
+    <div class="deception-icon">⚠</div>
+    <div class="deception-title">DECEPTION DETECTED</div>
+    <div class="deception-sub" id="deception-sub">BEHAVIORAL ANOMALY CONFIRMED</div>
+    <div class="deception-bar-wrap">
+      <div class="deception-bar-fill" id="deception-bar-fill"></div>
+    </div>
+    <button class="deception-continue-btn" id="deception-continue-btn">▶ CONTINUE SESSION</button>
+  </div>
+</div>
+
+<!-- ── DARE OVERLAY (Truth or Dare mode) ── -->
+<div class="dare-overlay" id="dare-overlay">
+  <div class="dare-inner">
+    <div class="dare-tag">DARE CHALLENGE</div>
+    <div class="dare-text" id="dare-text">—</div>
+    <button class="dare-done-btn" id="dare-done-btn">✔ DARE COMPLETED</button>
+  </div>
+</div>
+
+<!-- ── SOUND TOGGLE ── -->
+<button class="sound-toggle" id="sound-toggle" title="Toggle sound effects">🔊</button>
+
+<canvas id="export-canvas"></canvas>
+
+<div class="wrapper">
+
+  <header class="header">
+    <div class="header-badge">NEURAL TRUTH ENGINE v6.0.0</div>
+    <h1>AI Lie Detector</h1>
+    <div class="header-sub">BIOMETRIC BEHAVIORAL ANALYSIS SYSTEM</div>
+    <button id="theme-toggle" class="theme-toggle" title="Toggle day/night mode" aria-label="Toggle dark/light mode">
+      <span class="theme-icon">🌙</span>
+    </button>
+  </header>
+
+  <div class="prev-results" id="prev-results-badge"></div>
+
+  <!-- ── SETUP SCREEN ── -->
+  <div id="setup-screen">
+
+    <div class="setup-card">
+      <div class="setup-title">SESSION CONFIGURATION</div>
+
+      <!-- Mode Selection -->
+      <div style="margin-bottom:16px;">
+        <span class="setup-label">SELECT MODE</span>
+        <div class="mode-grid">
+          <button class="mode-btn active" id="mode-solo" onclick="selectMode('solo')">
+            <span class="mode-icon">👤</span>
+            SOLO
+          </button>
+          <button class="mode-btn" id="mode-multi" onclick="selectMode('multi')">
+            <span class="mode-icon">👥</span>
+            2 PLAYERS
+          </button>
+          <button class="mode-btn" id="mode-dare" onclick="selectMode('dare')">
+            <span class="mode-icon">🎲</span>
+            TRUTH OR DARE
+          </button>
+          <button class="mode-btn" id="mode-hotset" onclick="selectMode('hotseat')">
+            <span class="mode-icon">🔥</span>
+            HOT SEAT
+          </button>
+          <button class="mode-btn" id="mode-blind" onclick="selectMode('blind')">
+            <span class="mode-icon">🙈</span>
+            BLIND MODE
+          </button>
+          <button class="mode-btn" id="mode-challenge" onclick="selectMode('challenge')">
+            <span class="mode-icon">🕵️</span>
+            CHALLENGE
+          </button>
+        </div>
+      </div>
+
+      <!-- Mode Description Badge -->
+      <div class="mode-desc" id="mode-desc">Solo session — answer questions and get your deception score.</div>
+
+      <!-- Player Names (multiplayer / dare / hotseat) -->
+      <div class="player-setup" id="player-setup">
+        <span class="setup-label">PLAYER 1 NAME</span>
+        <input type="text" class="player-input" id="p1-name" placeholder="Enter name..." maxlength="20" />
+        <span class="setup-label">PLAYER 2 NAME</span>
+        <input type="text" class="player-input" id="p2-name" placeholder="Enter name..." maxlength="20" />
+      </div>
+
+      <!-- Question Category -->
+      <div style="margin-bottom:16px;">
+        <span class="setup-label">QUESTION CATEGORY</span>
+        <div class="category-grid" id="category-grid">
+          <button class="cat-btn active" data-cat="default" onclick="selectCategory(this,'default')">🎯 DEFAULT</button>
+          <button class="cat-btn" data-cat="relationships" onclick="selectCategory(this,'relationships')">💔 RELATIONSHIPS</button>
+          <button class="cat-btn" data-cat="secrets" onclick="selectCategory(this,'secrets')">🤫 SECRETS</button>
+          <button class="cat-btn" data-cat="work" onclick="selectCategory(this,'work')">💼 WORK</button>
+          <button class="cat-btn" data-cat="childhood" onclick="selectCategory(this,'childhood')">🧒 CHILDHOOD</button>
+          <button class="cat-btn" data-cat="spicy" onclick="selectCategory(this,'spicy')">🌶 SPICY</button>
+          <button class="cat-btn" data-cat="custom" onclick="selectCategory(this,'custom')">✏️ CUSTOM</button>
+        </div>
+      </div>
+
+      <!-- Custom Questions (visible only when custom selected) -->
+      <div id="custom-q-wrap" style="display:none;margin-bottom:16px;">
+        <span class="setup-label">CUSTOM QUESTIONS — ONE PER LINE</span>
+        <textarea id="custom-questions-input" placeholder="Leave empty to use default questions.&#10;&#10;Or type one question per line:&#10;Did you eat the last slice of pizza?&#10;Have you ever faked being sick?&#10;Are you secretly a morning person?"></textarea>
+        <div class="q-parse-info" id="q-parse-info">▸ USING 7 DEFAULT QUESTIONS</div>
+      </div>
+
+      <!-- AI Question Generator -->
+      <div class="ai-gen-wrap" id="ai-gen-wrap" style="display:none;">
+        <span class="setup-label">AI QUESTION GENERATOR</span>
+        <div class="ai-gen-row">
+          <input type="text" class="ai-topic-input" id="ai-topic-input" placeholder="Enter a topic (e.g. food, travel, money)..." maxlength="60" />
+          <button class="ai-gen-btn" id="ai-gen-btn" onclick="generateAIQuestions()">⚡ GENERATE</button>
+        </div>
+        <div class="ai-gen-status" id="ai-gen-status"></div>
+      </div>
+
+      <!-- Difficulty -->
+      <div style="margin-bottom:16px;">
+        <span class="setup-label">DIFFICULTY LEVEL</span>
+        <div class="difficulty-grid">
+          <button class="diff-btn active" data-diff="easy" onclick="selectDiff(this,'easy')">😊 EASY</button>
+          <button class="diff-btn" data-diff="medium" onclick="selectDiff(this,'medium')">😐 MEDIUM</button>
+          <button class="diff-btn" data-diff="hard" onclick="selectDiff(this,'hard')">😈 HARD</button>
+        </div>
+      </div>
+
+      <!-- Timer -->
+      <div class="timer-setting">
+        <button class="timer-toggle" id="timer-toggle" onclick="toggleCountdown()"></button>
+        <span class="timer-toggle-label">COUNTDOWN TIMER</span>
+        <div class="timer-seconds-wrap" id="timer-seconds-wrap">
+          <input type="range" class="timer-slider" id="timer-slider" min="10" max="60" value="30" step="5" oninput="updateTimerDisplay()" />
+          <span class="timer-val-display" id="timer-val-display">30s</span>
+        </div>
+      </div>
+
+      <!-- Voice Mode -->
+      <div class="timer-setting" style="margin-top:10px;">
+        <button class="timer-toggle" id="voice-toggle" onclick="toggleVoiceMode()"></button>
+        <span class="timer-toggle-label">🎙 VOICE MODE — QUESTION SPOKEN &amp; ANSWER BY MIC</span>
+      </div>
+      <div id="voice-mode-info" style="display:none;margin-top:8px;">
+        <div style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--accent-amber);letter-spacing:1px;line-height:1.8;">
+          ▸ Questions will be read aloud automatically<br>
+          ▸ A mic button appears — hold or click to speak your answer<br>
+          ▸ Speech is transcribed in real-time to text<br>
+          ▸ Works in Chrome, Edge &amp; Safari (requires mic permission)
+        </div>
+      </div>
+
+      <!-- Sound Effects -->
+      <div class="timer-setting" style="margin-top:10px;">
+        <button class="timer-toggle" id="sfx-toggle" onclick="toggleSFX()"></button>
+        <span class="timer-toggle-label">🔊 SOUND EFFECTS — HEARTBEAT &amp; ALERTS</span>
+      </div>
+
+    </div>
+
+    <button id="start-session-btn" onclick="startSession()"><span>▶ BEGIN SESSION</span></button>
+  </div>
+
+  <!-- ── EXAM UI ── -->
+  <div id="exam-ui" style="width:100%;max-width:960px;display:none;">
+
+    <!-- Hot Seat round indicator -->
+    <div class="hotseat-banner" id="hotseat-banner" style="display:none;">
+      <span class="hotseat-label">🔥 HOT SEAT — ROUND</span>
+      <span class="hotseat-round" id="hotseat-round">1</span>
+      <span class="hotseat-label">— TIMER SHRINKING EACH ROUND</span>
+    </div>
+
+    <!-- Blind mode banner -->
+    <div class="blind-banner" id="blind-banner" style="display:none;">
+      🙈 BLIND MODE ACTIVE — SUSPICION METER HIDDEN
+    </div>
+
+    <div class="main-layout">
+
+      <div class="side-panel">
+
+        <div class="webcam-box">
+          <div class="webcam-label">BIOMETRIC CAM</div>
+          <video id="webcam" autoplay muted playsinline></video>
+          <div class="webcam-overlay">
+            <div class="corner tl"></div>
+            <div class="corner tr"></div>
+            <div class="corner bl"></div>
+            <div class="corner br"></div>
+            <div class="scan-beam"></div>
+          </div>
+          <div class="webcam-status" id="cam-status">▶ FEED INITIALIZING...</div>
+          <div id="cam-warning">⚠ CAMERA OFFLINE — SUSPICION +20</div>
+        </div>
+
+        <!-- Countdown ring -->
+        <div class="countdown-wrap" id="countdown-wrap">
+          <svg class="countdown-ring-svg" width="80" height="80" viewBox="0 0 80 80">
+            <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="4"/>
+            <circle id="countdown-ring" cx="40" cy="40" r="34" fill="none" stroke="var(--accent-amber)"
+              stroke-width="4" stroke-linecap="round"
+              stroke-dasharray="213.6" stroke-dashoffset="0"
+              transform="rotate(-90 40 40)" style="transition:stroke-dashoffset 1s linear, stroke 0.3s;"/>
+            <text id="countdown-num" class="countdown-number" x="40" y="40">30</text>
+          </svg>
+        </div>
+
+        <!-- Heartbeat / Pulse Monitor -->
+        <div class="pulse-box" id="pulse-box">
+          <div class="pulse-label">PULSE MONITOR</div>
+          <canvas id="pulse-canvas" width="200" height="50"></canvas>
+          <div class="pulse-bpm-row">
+            <span class="pulse-bpm-label">BPM</span>
+            <span class="pulse-bpm-val" id="pulse-bpm">72</span>
+          </div>
+        </div>
+
+        <div class="vitals-box">
+          <div class="vitals-title">LIVE VITALS</div>
+
+          <div class="vital-row">
+            <div class="vital-name">RESPONSE TIME</div>
+            <div class="vital-val" id="v-time">0.0s</div>
+          </div>
+          <div class="vital-bar-bg"><div class="vital-bar-fill" id="vb-time" style="width:0%;background:var(--accent-amber)"></div></div>
+
+          <div class="vital-row">
+            <div class="vital-name">TYPING SPEED</div>
+            <div class="vital-val" id="v-speed">0</div>
+          </div>
+          <div class="vital-bar-bg"><div class="vital-bar-fill" id="vb-speed" style="width:0%;background:var(--accent-cyan)"></div></div>
+
+          <div class="vital-row">
+            <div class="vital-name">HESITATION</div>
+            <div class="vital-val" id="v-hesit">0</div>
+          </div>
+          <div class="vital-bar-bg"><div class="vital-bar-fill" id="vb-hesit" style="width:0%;background:var(--accent-amber)"></div></div>
+
+          <div class="vital-row">
+            <div class="vital-name">BACKSPACES</div>
+            <div class="vital-val" id="v-back">0</div>
+          </div>
+          <div class="vital-bar-bg"><div class="vital-bar-fill" id="vb-back" style="width:0%;background:var(--accent-red)"></div></div>
+
+          <div class="vital-row">
+            <div class="vital-name">CERTAINTY IDX</div>
+            <div class="vital-val" id="v-cert">100%</div>
+          </div>
+          <div class="vital-bar-bg"><div class="vital-bar-fill" id="vb-cert" style="width:100%;background:var(--accent-green)"></div></div>
+
+          <div class="vital-row">
+            <div class="vital-name">SUSPICION</div>
+            <div class="vital-val" id="v-susp">0</div>
+          </div>
+          <div class="vital-bar-bg"><div class="vital-bar-fill" id="vb-susp" style="width:0%;background:var(--accent-red)"></div></div>
+        </div>
+
+        <!-- Keyword Flags Panel -->
+        <div class="keyword-box" id="keyword-box">
+          <div class="keyword-title">FLAGGED KEYWORDS</div>
+          <div class="keyword-list" id="keyword-list">
+            <span class="keyword-empty">NONE DETECTED</span>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="main-panel">
+
+        <div>
+          <div class="progress-header">
+            <div class="progress-label">SESSION PROGRESS</div>
+            <div class="progress-counter" id="q-counter">QUERY 1 / 7</div>
+          </div>
+          <div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-fill" style="width:0%"></div></div>
+        </div>
+
+        <div class="player-badge" id="player-badge"></div>
+
+        <div class="question-card" id="question-card">
+          <div class="q-tag">SUBJECT QUERY</div>
+          <div class="question-text" id="question-text">Loading query...</div>
+          <button class="speech-btn" id="speech-btn" onclick="speakQuestion()" title="Read question aloud">🔊</button>
+        </div>
+
+        <!-- Spectator vote bar -->
+        <div class="spectator-bar" id="spectator-bar" style="display:none;">
+          <div class="spectator-label">👁 SPECTATOR VOTE</div>
+          <div class="spectator-btns">
+            <button class="spec-btn truth" onclick="spectatorVote('truth')">✅ TRUTH</button>
+            <button class="spec-btn lie" onclick="spectatorVote('lie')">❌ LIE</button>
+          </div>
+          <div class="spectator-tally" id="spectator-tally">TRUTH: 0 &nbsp;|&nbsp; LIE: 0</div>
+        </div>
+
+        <div class="answer-area">
+          <div class="answer-label">SUBJECT RESPONSE — TYPE NATURALLY</div>
+          <textarea id="answer-input" placeholder="Enter your response..." maxlength="500"></textarea>
+          <div class="answer-meta">
+            <div class="char-count" id="char-count">0 / 500 CHARS</div>
+            <div class="timer-display">⏱ <span id="timer-val">0.0</span>s</div>
+          </div>
+          <div class="answer-flag" id="answer-flag"></div>
+        </div>
+
+        <!-- Voice mode status bar -->
+        <div class="voice-mode-bar" id="voice-mode-bar">
+          <div class="voice-status-dot" id="voice-dot"></div>
+          <div class="voice-status-text" id="voice-status-text">INITIALIZING VOICE MODE...</div>
+        </div>
+
+        <!-- Waveform visualizer -->
+        <div class="waveform-wrap" id="waveform-wrap">
+          <div class="wave-bar" id="wb0"></div><div class="wave-bar" id="wb1"></div>
+          <div class="wave-bar" id="wb2"></div><div class="wave-bar" id="wb3"></div>
+          <div class="wave-bar" id="wb4"></div><div class="wave-bar" id="wb5"></div>
+          <div class="wave-bar" id="wb6"></div><div class="wave-bar" id="wb7"></div>
+          <div class="wave-bar" id="wb8"></div><div class="wave-bar" id="wb9"></div>
+          <div class="wave-bar" id="wb10"></div><div class="wave-bar" id="wb11"></div>
+          <div class="wave-bar" id="wb12"></div><div class="wave-bar" id="wb13"></div>
+          <div class="wave-bar" id="wb14"></div><div class="wave-bar" id="wb15"></div>
+          <div class="wave-bar" id="wb16"></div><div class="wave-bar" id="wb17"></div>
+          <div class="wave-bar" id="wb18"></div><div class="wave-bar" id="wb19"></div>
+        </div>
+
+        <!-- Mic button -->
+        <div class="mic-btn-wrap" id="mic-btn-wrap">
+          <button class="mic-btn disabled" id="mic-btn" onclick="toggleMic()">🎙</button>
+          <div class="mic-label" id="mic-label">WAITING FOR QUESTION...</div>
+        </div>
+
+        <!-- Transcript -->
+        <div class="transcript-box" id="transcript-box">
+          <div class="transcript-final" id="transcript-final"></div>
+          <div class="transcript-interim" id="transcript-interim"></div>
+        </div>
+
+        <div class="voice-submit-hint" id="voice-submit-hint">▸ CLICK MIC TO STOP RECORDING — THEN SUBMIT</div>
+
+        <!-- Lie Meter (hidden in blind mode) -->
+        <div class="lie-meter-box" id="lie-meter-box">
+          <div class="lie-meter-header">
+            <div class="lie-meter-label">DECEPTION PROBABILITY</div>
+            <div id="lie-meter-pct">0%</div>
+          </div>
+          <div class="lie-meter-track">
+            <div id="lie-meter-fill"></div>
+          </div>
+          <div class="lie-zones">
+            <div class="lie-zone low">TRUTHFUL</div>
+            <div class="lie-zone med">UNCERTAIN</div>
+            <div class="lie-zone high">DECEPTIVE</div>
+          </div>
+        </div>
+
+        <button id="submit-btn"><span>▶ SUBMIT RESPONSE</span></button>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MIDPOINT (multiplayer handoff) ── -->
+  <div id="midpoint-screen">
+    <div class="midpoint-card">
+      <div class="midpoint-title">PLAYER 1 COMPLETE</div>
+      <div class="midpoint-sub">PASS THE DEVICE TO PLAYER 2</div>
+      <div class="midpoint-score" id="midpoint-score">—</div>
+      <div class="midpoint-score-label">SUSPICION LEVEL</div>
+      <button id="pass-device-btn" onclick="startPlayer2()"><span>▶ PLAYER 2 — BEGIN SESSION</span></button>
+    </div>
+  </div>
+
+  <!-- ── RESULTS SCREEN ── -->
+  <div id="results-screen">
+
+    <!-- Head-to-head comparison (multiplayer) -->
+    <div id="compare-card" class="compare-card">
+      <div class="compare-title">HEAD-TO-HEAD COMPARISON</div>
+      <div class="compare-grid" id="compare-grid"></div>
+      <div class="winner-banner" id="winner-banner"></div>
+    </div>
+
+    <!-- Main scores -->
+    <div class="results-grid">
+      <div class="result-card">
+        <div class="result-card-label">TRUTH CONFIDENCE SCORE</div>
+        <div class="result-big-number" id="truth-score">—</div>
+        <div class="result-big-label" id="truth-label">—</div>
+      </div>
+      <div class="result-card">
+        <div class="result-card-label">SUSPICION LEVEL</div>
+        <div class="result-big-number" id="susp-score">—</div>
+        <div class="result-big-label" id="susp-label">—</div>
+      </div>
+    </div>
+
+    <!-- Personality Profile -->
+    <div class="profile-card" id="profile-card">
+      <div class="profile-title">BEHAVIORAL PERSONALITY PROFILE</div>
+      <div class="profile-body">
+        <div class="profile-type" id="profile-type">—</div>
+        <div class="profile-desc" id="profile-desc">—</div>
+      </div>
+      <div class="profile-traits" id="profile-traits"></div>
+    </div>
+
+    <!-- Suspicion Heatmap -->
+    <div class="heatmap-card" id="heatmap-card">
+      <div class="heatmap-title">SUSPICION HEATMAP BY CATEGORY</div>
+      <div class="heatmap-grid" id="heatmap-grid"></div>
+    </div>
+
+    <!-- Per-question breakdown chart -->
+    <div class="chart-card" id="breakdown-chart">
+      <div class="chart-title">PER-QUESTION SUSPICION BREAKDOWN</div>
+      <div class="chart-bars" id="chart-bars"></div>
+    </div>
+
+    <!-- Session Replay Timeline -->
+    <div class="replay-card" id="replay-card">
+      <div class="replay-title">SESSION REPLAY TIMELINE</div>
+      <div class="replay-timeline" id="replay-timeline"></div>
+    </div>
+
+    <!-- Behavioral signals -->
+    <div class="signals-card" id="signals-card">
+      <div class="signals-title">BEHAVIORAL SIGNALS DETECTED</div>
+      <div id="signals-list"></div>
+    </div>
+
+    <!-- Session history -->
+    <div class="history-card" id="history-card">
+      <div class="history-title">SESSION HISTORY TIMELINE</div>
+      <div class="history-list" id="history-list"></div>
+    </div>
+
+    <!-- Share row -->
+    <div class="share-row">
+      <button class="share-btn" onclick="exportResultCard()">📷 EXPORT RESULT CARD</button>
+      <button class="share-btn" onclick="copyResultText()">📋 COPY RESULTS</button>
+      <button class="share-btn" onclick="shareResultQR()">🔗 SHARE QR CODE</button>
+    </div>
+
+    <!-- QR Code display -->
+    <div class="qr-wrap" id="qr-wrap" style="display:none;">
+      <div class="qr-label">SCAN TO SHARE YOUR RESULT</div>
+      <canvas id="qr-canvas" width="160" height="160"></canvas>
+      <button class="qr-close-btn" onclick="document.getElementById('qr-wrap').style.display='none'">✕ CLOSE</button>
+    </div>
+
+    <button id="restart-btn"><span>↺ INITIATE NEW SESSION</span></button>
+
+  </div>
+
+  <div class="disclaimer">
+    ⚠ DISCLAIMER: This is a simulated lie detector based on behavioral patterns and is not scientifically accurate.<br>
+    No real biometric data is collected or stored. For entertainment purposes only. Webcam feed is processed locally.
+  </div>
+
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
